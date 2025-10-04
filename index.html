@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dynamic Data Renderer (CO3, CO4)</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for better readability and aesthetics */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f9fc;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1200px;
+        }
+        .card {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.06);
+            transition: transform 0.2s;
+        }
+        .card:hover {
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body>
+
+    <header class="bg-indigo-600 shadow-lg p-6">
+        <div class="container mx-auto">
+            <h1 class="text-3xl font-bold text-white">Project Submission: Data Handling & Modularity</h1>
+            <p class="text-indigo-200 mt-1">JSON Parsing, Array Manipulation, and Pagination Logic</p>
+        </div>
+    </header>
+
+    <main class="container mx-auto p-4 md:p-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
+        
+        <!-- Student Profiles Section (Main Focus on Pagination) -->
+        <section class="lg:col-span-2">
+            <h2 class="text-2xl font-semibold mb-4 text-gray-800 border-b-2 border-indigo-300 pb-2">Student Profiles (Paginated)</h2>
+            <div id="student-profiles-container" class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                <!-- Student cards will be rendered here -->
+            </div>
+            
+            <!-- Pagination Controls -->
+            <div id="pagination-controls" class="flex justify-center items-center space-x-2 mt-6 p-4 bg-white rounded-xl shadow-inner">
+                <!-- Pagination buttons will be rendered here by JS -->
+            </div>
+        </section>
+
+        <!-- Event List Section (Simple Rendering) -->
+        <section class="lg:col-span-1">
+            <h2 class="text-2xl font-semibold mb-4 text-gray-800 border-b-2 border-indigo-300 pb-2">Upcoming Events</h2>
+            <ul id="event-list" class="space-y-3">
+                <!-- Event items will be rendered here -->
+            </ul>
+        </section>
+
+    </main>
+
+    <footer class="text-center p-4 text-gray-600 text-sm bg-white mt-8 shadow-inner">
+        Demonstration of CO3 (Objects, JSON) and CO4 (Modularity, Dynamic Rendering)
+    </footer>
+
+    <script>
+        // Global Constants and Data
+        
+        // Dataset/Test Data: JSON with mock student/event data
+        const MOCK_DATA = `{
+            "students": [
+                { "id": 101, "name": "Alice Johnson", "major": "Computer Science", "gpa": 3.8, "country": "USA" },
+                { "id": 102, "name": "Bob Smith", "major": "Mechanical Engineering", "gpa": 3.5, "country": "Canada" },
+                { "id": 103, "name": "Charlie Brown", "major": "Business Administration", "gpa": 3.2, "country": "UK" },
+                { "id": 104, "name": "Diana Prince", "major": "Data Science", "gpa": 4.0, "country": "USA" },
+                { "id": 105, "name": "Ethan Hunt", "major": "Physics", "gpa": 3.7, "country": "Germany" },
+                { "id": 106, "name": "Fiona Glenanne", "major": "Cybersecurity", "gpa": 3.9, "country": "Canada" },
+                { "id": 107, "name": "George Kirk", "major": "Astrophysics", "gpa": 3.1, "country": "USA" },
+                { "id": 108, "name": "Hannah Montana", "major": "Music Production", "gpa": 3.4, "country": "UK" },
+                { "id": 109, "name": "Ivy League", "major": "Economics", "gpa": 3.6, "country": "Germany" },
+                { "id": 110, "name": "Jack Bauer", "major": "Political Science", "gpa": 3.0, "country": "USA" },
+                { "id": 111, "name": "Kyle Reese", "major": "Electrical Engineering", "gpa": 3.3, "country": "Canada" }
+            ],
+            "events": [
+                { "name": "Annual Tech Symposium", "date": "2025-11-05", "location": "Auditorium A" },
+                { "name": "Career Fair 2025", "date": "2025-11-15", "location": "Gymnasium" },
+                { "name": "Student Art Exhibition", "date": "2025-12-01", "location": "Art Gallery" }
+            ]
+        }`;
+
+        // Global State Variables for Pagination
+        let parsedData = {};
+        let currentPage = 1;
+        const studentsPerPage = 4;
+
+        const studentContainer = document.getElementById('student-profiles-container');
+        const eventList = document.getElementById('event-list');
+        const paginationControls = document.getElementById('pagination-controls');
+
+        // --- 1. JSON Parsing and Data Initialization (Key Question 1) ---
+
+        /**
+         * Parses the raw JSON string and returns the structured data object.
+         * @returns {object} The parsed data containing students and events arrays.
+         */
+        function parseData() {
+            try {
+                // How is JSON parsed and displayed? JSON.parse() converts the string into a JavaScript object.
+                const data = JSON.parse(MOCK_DATA);
+                console.log('JSON Data Parsed Successfully:', data);
+                return data;
+            } catch (e) {
+                console.error("Error parsing JSON data:", e);
+                return { students: [], events: [] };
+            }
+        }
+
+        // --- 2. Array Manipulation and Rendering (Key Question 2) ---
+
+        /**
+         * Renders the student profiles for the current page.
+         * @param {Array} students - The full array of student objects.
+         * (What methods are used to manipulate arrays?) Uses slice().
+         */
+        function renderStudents(students) {
+            // Clear previous content
+            studentContainer.innerHTML = '';
+
+            // Calculate start and end indices for array slicing
+            const startIndex = (currentPage - 1) * studentsPerPage;
+            const endIndex = startIndex + studentsPerPage;
+
+            // Array Manipulation: Use Array.prototype.slice() for pagination
+            const studentsToRender = students.slice(startIndex, endIndex);
+            
+            if (studentsToRender.length === 0) {
+                studentContainer.innerHTML = '<p class="text-gray-500 col-span-2">No students to display.</p>';
+                return;
+            }
+
+            // Loop and render
+            studentsToRender.forEach(student => {
+                const card = document.createElement('div');
+                card.className = 'card bg-white p-6 rounded-xl border border-gray-200';
+                card.innerHTML = `
+                    <h3 class="text-xl font-bold text-indigo-700 mb-2">${student.name}</h3>
+                    <p class="text-sm text-gray-600 mb-1">ID: <span class="font-medium">${student.id}</span></p>
+                    <p class="text-md font-semibold text-gray-800">${student.major}</p>
+                    <p class="text-sm text-gray-500 mt-2">GPA: <span class="font-bold text-green-600">${student.gpa.toFixed(2)}</span></p>
+                    <p class="text-sm text-gray-500">Country: <span class="font-medium">${student.country}</span></p>
+                `;
+                studentContainer.appendChild(card);
+            });
+        }
+        
+        /**
+         * Renders the list of upcoming events.
+         * @param {Array} events - The array of event objects.
+         */
+        function renderEvents(events) {
+            eventList.innerHTML = '';
+
+            events.forEach(event => {
+                const listItem = document.createElement('li');
+                listItem.className = 'bg-white p-4 rounded-xl border-l-4 border-yellow-500 card';
+                listItem.innerHTML = `
+                    <p class="font-semibold text-gray-800">${event.name}</p>
+                    <p class="text-sm text-gray-500">Date: ${event.date}</p>
+                    <p class="text-xs text-gray-400">Location: ${event.location}</p>
+                `;
+                eventList.appendChild(listItem);
+            });
+        }
+
+        // --- 3. Pagination Logic (Supplementary Problem) ---
+
+        /**
+         * Sets up the pagination controls and attaches click handlers.
+         * @param {Array} students - The full array of student objects.
+         */
+        function setupPagination(students) {
+            const totalPages = Math.ceil(students.length / studentsPerPage);
+            paginationControls.innerHTML = '';
+
+            const renderPage = (page) => {
+                currentPage = page;
+                renderStudents(students);
+                updatePaginationButtons(totalPages);
+            };
+
+            const createButton = (text, page, isActive = false, isDisabled = false) => {
+                const button = document.createElement('button');
+                button.textContent = text;
+                button.className = `px-3 py-1 rounded-lg font-medium transition duration-150 ease-in-out ${
+                    isActive 
+                        ? 'bg-indigo-600 text-white shadow-md' 
+                        : 'bg-indigo-100 text-indigo-700 hover:bg-indigo-200'
+                } ${
+                    isDisabled ? 'opacity-50 cursor-not-allowed' : ''
+                }`;
+                button.disabled = isDisabled;
+
+                if (!isDisabled) {
+                    button.addEventListener('click', () => {
+                        renderPage(page);
+                    });
+                }
+                return button;
+            };
+
+            const updatePaginationButtons = (maxPages) => {
+                paginationControls.innerHTML = '';
+                
+                // Previous Button
+                const prevButton = createButton('Previous', currentPage - 1, false, currentPage === 1);
+                paginationControls.appendChild(prevButton);
+
+                // Page Number Buttons (Limit to 5 pages for display)
+                let startPage = Math.max(1, currentPage - 2);
+                let endPage = Math.min(maxPages, currentPage + 2);
+                
+                if (endPage - startPage < 4) {
+                    if (startPage === 1) endPage = Math.min(maxPages, 5);
+                    if (endPage === maxPages) startPage = Math.max(1, maxPages - 4);
+                }
+
+                for (let i = startPage; i <= endPage; i++) {
+                    const pageButton = createButton(i, i, i === currentPage);
+                    paginationControls.appendChild(pageButton);
+                }
+                
+                // Next Button
+                const nextButton = createButton('Next', currentPage + 1, false, currentPage === maxPages);
+                paginationControls.appendChild(nextButton);
+            };
+
+            // Initial setup
+            updatePaginationButtons(totalPages);
+            renderStudents(students); // Initial render
+        }
+
+
+        // --- 4. Initialization (Key Question 3: Modularity) ---
+
+        /**
+         * Main function to initialize the application and maintain modularity.
+         * (How is modularity maintained?) By separating concerns into distinct functions.
+         */
+        function init() {
+            // 1. Parse Data
+            parsedData = parseData();
+
+            const students = parsedData.students;
+            const events = parsedData.events;
+            
+            // 2. Render Simple List
+            renderEvents(events);
+
+            // 3. Setup Paginated List
+            setupPagination(students);
+        }
+
+        // Run the initialization function when the window loads
+        window.onload = init;
+        
+    </script>
+</body>
+</html>
